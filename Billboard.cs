@@ -5,7 +5,7 @@ namespace RoaringKnight;
 
 public class Billboard : MonoBehaviour
 {
-    private Vector2 spriteScale;
+    private Vector2 spriteFrameScale;
     
     private static Texture2D LoadTexture(string path)
     {
@@ -29,7 +29,7 @@ public class Billboard : MonoBehaviour
         return null;
     }
 
-    public static Billboard CreateBillboard(string texturePath, int initialSpriteScaleX = 0, int initialSpriteScaleY = 0)
+    public static Billboard CreateBillboard(string texturePath, int spriteFrameScaleX = 0, int spriteFrameScaleY = 0)
     {
         GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
         quad.name = "Billboard";
@@ -43,33 +43,54 @@ public class Billboard : MonoBehaviour
         Renderer renderer = quad.GetComponent<Renderer>();
         renderer.material = runtimeMaterial;
 
+        if (spriteFrameScaleX <= 0) spriteFrameScaleX = runtimeMaterial.mainTexture.width;
+        if (spriteFrameScaleY <= 0) spriteFrameScaleY = runtimeMaterial.mainTexture.height;
+
+        float widthFit = (float)spriteFrameScaleX / runtimeMaterial.mainTexture.width;
+        float heightFit = (float)spriteFrameScaleY / runtimeMaterial.mainTexture.height;
+        renderer.material.mainTextureScale = new Vector2(widthFit, heightFit);
+
         Billboard billboard = quad.AddComponent<Billboard>();
-        billboard.spriteScale = new Vector2(initialSpriteScaleX, initialSpriteScaleY);
+        billboard.spriteFrameScale = new Vector2(spriteFrameScaleX, spriteFrameScaleY);
 
         return billboard;
     }
 
-    void Start()
+    public void SetFrame(int frame)
     {
-        if (spriteScale != Vector2.zero)
-        {
-            Renderer renderer = GetComponent<Renderer>();
-            var widthFit = spriteScale.x / renderer.material.mainTexture.width;
-            var heightFit = spriteScale.y / renderer.material.mainTexture.height;
+        Renderer renderer = GetComponent<Renderer>();
+        
+        // 1. Get our scales back from the material (or use cached variables)
+        float widthFit = renderer.material.mainTextureScale.x;
+        float heightFit = renderer.material.mainTextureScale.y;
 
-            MeshFilter meshFilter = GetComponent<MeshFilter>();
-            Vector2[] uvs = meshFilter.mesh.uv;
-            for (int i = 0; i < uvs.Length; i++)
-            {
-                uvs[i] = new Vector2(uvs[i].x * widthFit, uvs[i].y * heightFit);
-            }
-            meshFilter.mesh.uv = uvs;
-        }
+        // 2. Calculate columns and rows dynamically based on the scale
+        int columns = Mathf.RoundToInt(1f / widthFit);
+        
+        // 3. Find our grid positions
+        int frameX = frame % columns;
+        int frameY = frame / columns;
+
+        // 4. Translate grid to UV space (incorporating top-down inversion)
+        float uOffset = frameX * widthFit;
+        float vOffset = 1.0f - (frameY * heightFit) - heightFit;
+
+        // 5. Shift the window
+        renderer.material.mainTextureOffset = new Vector2(uOffset, vOffset);
     }
 
     void Update()
     {
-        transform.LookAt(Camera.main.transform);
-        transform.Rotate(0, 180, 0);
+        if (Camera.main == null) return;
+
+        Vector3 direction = Camera.main.transform.position - transform.position;
+
+        direction.y = 0;
+
+        if (direction != Vector3.zero)
+        {
+            transform.rotation = Quaternion.LookRotation(direction);
+            transform.Rotate(0, 180, 0);
+        }
     }
 }
