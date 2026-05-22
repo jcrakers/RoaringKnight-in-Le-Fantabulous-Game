@@ -1,9 +1,9 @@
 using UnityEngine;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Globalization;
+using RoaringKnight;
 
 public static class ObjParser
 {
@@ -154,5 +154,29 @@ public static class ObjParser
         
         meshTris.Add(newIndex);
         cache.Add(token, newIndex);
+    }
+
+    public static GameObject LoadCustomProp(string modelFileName)
+    {
+        string fullPath = Path.Combine(RKPlugin.modelsPath, modelFileName);
+        
+        // 1. Use our parser script to build a native Mesh structure from disk
+        Mesh parsedMesh = LoadObjFromFile(fullPath);
+        if (parsedMesh == null) return null;
+
+        // 2. Create an empty container GameObject
+        GameObject propObject = new GameObject("CustomProp_" + Path.GetFileNameWithoutExtension(modelFileName));
+
+        // 3. Add components required to hold and view geometry
+        MeshFilter filter = propObject.AddComponent<MeshFilter>();
+        MeshRenderer renderer = propObject.AddComponent<MeshRenderer>();
+
+        // 4. Assign the runtime mesh to the filter
+        filter.mesh = parsedMesh;
+
+        // 5. Give it a basic built-in diffuse shader material for now
+        renderer.material = new Material(Shader.Find("Diffuse"));
+
+        return propObject;
     }
 }
