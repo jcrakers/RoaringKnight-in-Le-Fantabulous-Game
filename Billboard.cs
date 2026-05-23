@@ -11,7 +11,7 @@ public class Billboard : MonoBehaviour
     {
         if (!File.Exists(path))
         {
-            RoaringKnightPlugin.Logger.LogWarning($"Texture file not found: {path}");
+            RKPlugin.Logger.LogWarning($"Texture file not found: {path}");
             return null;
         }
         
@@ -79,7 +79,7 @@ public class Billboard : MonoBehaviour
         renderer.material.mainTextureOffset = new Vector2(uOffset, vOffset);
     }
 
-    void Update()
+    private void FaceCamera()
     {
         if (Camera.main == null) return;
 
@@ -92,5 +92,10 @@ public class Billboard : MonoBehaviour
             transform.rotation = Quaternion.LookRotation(direction);
             transform.Rotate(0, 180, 0);
         }
+    }
+
+    void LateUpdate()
+    {
+        FaceCamera();
     }
 }
