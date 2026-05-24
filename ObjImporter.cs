@@ -88,21 +88,26 @@ public static class ObjParser
         }
 
         // Assemble native container assets
-        Mesh mesh = new Mesh();
-        mesh.vertices = meshVertices.ToArray();
-        mesh.uv = meshUVs.ToArray();
-        mesh.normals = meshNormals.ToArray();
-        mesh.triangles = meshTriangles.ToArray();
-
-        mesh.RecalculateBounds();
+        Mesh mesh = new Mesh(); //
+        mesh.vertices = meshVertices.ToArray(); //
         
-        // Let engine optimize lighting approximations if normal indices were completely omitted
-        if (textNormals.Count == 0)
-        {
-            mesh.RecalculateNormals();
-        }
+        // 1. Convert UVs to array
+        Vector2[] uvArray = meshUVs.ToArray();
+        mesh.uv = uvArray; // Primary texture channel
+        mesh.uv2 = uvArray; // Secondary channel (Fixes many legacy Unity shader fallbacks)
+        
+        mesh.normals = meshNormals.ToArray(); //
+        mesh.triangles = meshTriangles.ToArray(); //
 
-        return mesh;
+        mesh.RecalculateBounds(); //
+        
+        // 2. Ensure Normals and Tangents are clean for lighting/textures
+        mesh.RecalculateNormals(); 
+        
+        // Optimize the vertex buffer layout for Unity 4.6
+        mesh.Optimize();
+
+        return mesh; //
     }
 
     private static void ParseFaceVertex(string token, List<Vector3> textVerts, List<Vector2> textUVs, List<Vector3> textNormals,
